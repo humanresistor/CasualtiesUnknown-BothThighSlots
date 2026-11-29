@@ -57,6 +57,14 @@ Body.WearWearable 用 GetWearableBySlotID(wearSlotId) 扫全身肢体查重，�
 
 不取反（沿用原版固定值）时，前腿那件会被压在前腿后面，两件一起挤在夹缝里，都显得“在腿后”。两个**腿包**同理：前腿那个 +5 在上层，换到后腿的那个取反成 −5，落在下层。
 
+## 安装
+
+1. 游戏根目录装 **BepInEx 5.4.23.5 x64**（装完能看到 `winhttp.dll` 和 `BepInEx` 文件夹）
+2. 把 `BothThighSlots.dll` 放进 `BepInEx/plugins/`
+3. 从 **Steam** 启动游戏
+
+更新 DLL 前请先退出游戏，否则文件被占用会复制失败。
+
 ## 本插件怎么改
 
 1. **腿部挂包成组**：默认把 thigh（腿包）和 thighback（材料包）当作同一组，规则是“每条腿最多一件组内物品，总最多两件，必须分在两条腿上”。
@@ -96,14 +104,6 @@ Body.WearWearable 用 GetWearableBySlotID(wearSlotId) 扫全身肢体查重，�
 | 两条腿都截肢 | 腿包 / 材料包都彻底装不上 |
 
 > 插件只在“穿戴 / 脱下”动作上判定；**已经叠在一起的旧存档不会自动清理**，需要手动把多余的卸下再穿回。
-
-## 安装
-
-1. 游戏根目录装 **BepInEx 5.4.23.5 x64**（装完能看到 `winhttp.dll` 和 `BepInEx` 文件夹）
-2. 把 `BothThighSlots.dll` 放进 `BepInEx/plugins/`
-3. 从 **Steam** 启动游戏
-
-更新 DLL 前请先退出游戏，否则文件被占用会复制失败。
 
 ## 构建（改代码才需要）
 
@@ -176,6 +176,12 @@ PlayerCamera.TryPerformWorldActions 用 body.GetWearable(dragItem.id) 决定能�
 
 A BepInEx 5 plugin for **Casualties: Unknown 1.0.2** that lets thigh pouches (material pouch / leg pouch) be distributed freely across both thighs: **at most one per thigh, at most two in total**.
 
+### Install
+
+1. Install BepInEx 5.4.23.5 x64 into the game root (you should see winhttp.dll and a BepInEx folder).
+2. Put BothThighSlots.dll into BepInEx/plugins/.
+3. Launch the game through Steam; close the game before replacing the DLL.
+
 ### Vanilla behaviour (detailed)
 
 The game is a 2D side view and the character faces right by default. What looks "in front" is decided by layer order, not by position: the layer closest to the viewer is drawn on top.
@@ -231,12 +237,6 @@ File: BepInEx/config/humanresistor.cu.boththighslots.cfg
 | Both thighs dismembered | Neither material pouch nor leg pouch can be worn at all |
 
 The plugin only validates the wear / unequip actions; saves that already contain stacked pouches are not cleaned up automatically — unequip the extras and wear them again.
-
-### Install
-
-1. Install BepInEx 5.4.23.5 x64 into the game root (you should see winhttp.dll and a BepInEx folder).
-2. Put BothThighSlots.dll into BepInEx/plugins/.
-3. Launch the game through Steam; close the game before replacing the DLL.
 
 ### Build (only if you change the code)
 
