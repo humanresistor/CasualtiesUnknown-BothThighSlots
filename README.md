@@ -180,6 +180,8 @@ PlayerCamera.TryPerformWorldActions 用 body.GetWearable(dragItem.id) 决定能�
 
 ## English
 
+> Casualties: Unknown BepInEx 5 plugin: leg pouches are no longer pinned to one thigh - **either thigh takes one, two in total**, with mirrored sprites.
+
 ### Overview
 
 Ever had an elder thornback bite your left leg off and suddenly you cannot carry your material pouch any more?
