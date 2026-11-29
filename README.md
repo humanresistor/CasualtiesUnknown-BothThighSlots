@@ -180,6 +180,12 @@ PlayerCamera.TryPerformWorldActions 用 body.GetWearable(dragItem.id) 决定能�
 
 ## English
 
+### Overview
+
+Ever had an elder thornback bite your left leg off and suddenly you cannot carry your material pouch any more?
+This mod lets you put a leg pouch or material pouch on **either thigh**; amputate a leg and the pouch moves to the other thigh if that slot is free.
+For balance each thigh still holds only one pouch, and the sprite offset is mirrored so the pouch never renders between your legs.
+
 A BepInEx 5 plugin for **Casualties: Unknown 1.0.2** that lets thigh pouches (material pouch / leg pouch) be distributed freely across both thighs: **at most one per thigh, at most two in total**.
 
 ### Install
