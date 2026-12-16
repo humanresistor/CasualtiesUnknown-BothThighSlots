@@ -11,7 +11,7 @@ namespace BothThighSlots
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "humanresistor.cu.boththighslots";
-        public const string Version = "1.5.1";
+        public const string Version = "1.5.2";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> CfgEnabled;
@@ -21,6 +21,9 @@ namespace BothThighSlots
         internal static ConfigEntry<bool> CfgShowLimb;
 
         internal static HashSet<string> GroupSlots = new HashSet<string> { "thigh", "thighback" };
+
+        /// <summary>读档期间为 true（SaveSystem.TryLoadGame 前缀/终结器控制）。</summary>
+        internal static bool InLoad;
 
         private void Awake()
         {
@@ -41,6 +44,8 @@ namespace BothThighSlots
             harmony.PatchAll(typeof(WearWearablePatch));
             harmony.PatchAll(typeof(HoverDescriptionPatch));
             harmony.PatchAll(typeof(GetWearablePatch));
+            harmony.PatchAll(typeof(LoadFlagPatch));
+            harmony.PatchAll(typeof(LoadItemPatch));
             Log.LogInfo("Both Thigh Slots v" + Version + " 已加载。组槽位: " + string.Join(",", GroupSlots));
         }
 
@@ -77,7 +82,7 @@ namespace BothThighSlots
     internal static class WearWearablePatch
     {
         /// <summary>取该肢体上属于“腿部挂包组”的物品（没有则 null）。</summary>
-        private static Item GroupItemOn(Limb limb)
+        internal static Item GroupItemOn(Limb limb)
         {
             if (limb == null) return null;
             foreach (Transform child in limb.transform)
@@ -247,6 +252,72 @@ namespace BothThighSlots
                     }
                 }
             }
+        }
+    }
+}
+
+namespace BothThighSlots
+{
+    /// <summary>读档期间置位 InLoad，供 LoadItemPatch 识别“这是读档在装挂包”。</summary>
+    [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.TryLoadGame))]
+    internal static class LoadFlagPatch
+    {
+        private static void Prefix()
+        {
+            Plugin.InLoad = true;
+        }
+
+        private static System.Exception Finalizer(System.Exception __exception)
+        {
+            Plugin.InLoad = false;
+            return __exception;
+        }
+    }
+}
+
+namespace BothThighSlots
+{
+    /// <summary>
+    /// 读档时原版 SaveSystem.TryLoadGame 只按 wearSlotId 判断“身上是否已有该槽位”，
+    /// 于是同槽位的第二件腿包会被塞进第一件的容器（塞不下就掉在原地）。
+    /// 这里在读档期间拦下这种 LoadItem，改为重新走 WearWearable，挂到空着的另一条腿上。
+    /// </summary>
+    [HarmonyPatch(typeof(Container), nameof(Container.LoadItem))]
+    internal static class LoadItemPatch
+    {
+        private static bool Prefix(Container __instance, Item item)
+        {
+            if (!Plugin.InLoad || !Plugin.CfgEnabled.Value || item == null || item.Stats == null) return true;
+            if (!item.Stats.wearable) return true;
+
+            string slot = item.Stats.wearSlotId;
+            if (slot == null || !Plugin.GroupSlots.Contains(slot.ToLowerInvariant())) return true;
+
+            Item host = __instance.GetComponent<Item>();
+            if (host == null || host.Stats == null || !host.Stats.wearable) return true;
+            string hostSlot = host.Stats.wearSlotId;
+            if (hostSlot == null || !Plugin.GroupSlots.Contains(hostSlot.ToLowerInvariant())) return true;
+
+            Limb hostLimb = host.transform.parent != null ? host.transform.parent.GetComponent<Limb>() : null;
+            if (hostLimb == null || hostLimb.body == null) return true;
+
+            // 先确认确实有空着的腿可挂，否则退回原版（塞进容器）
+            Body body = hostLimb.body;
+            string want = item.Stats.desiredWearLimb;
+            if (string.IsNullOrEmpty(want)) return true;
+            Limb primary = body.LimbByName(want);
+            string mirrorName = Plugin.MirrorLimb(want);
+            Limb mirror = string.IsNullOrEmpty(mirrorName) ? null : body.LimbByName(mirrorName);
+            bool freePrimary = primary != null && !primary.dismembered && WearWearablePatch.GroupItemOn(primary) == null;
+            bool freeMirror = mirror != null && !mirror.dismembered && WearWearablePatch.GroupItemOn(mirror) == null;
+            if (!freePrimary && !freeMirror) return true;
+
+            body.WearWearable(item);
+            if (item.transform.parent == null || item.transform.parent.GetComponent<Limb>() == null) return true; // 挂失败，走原版
+
+            if (Plugin.CfgVerbose.Value)
+                Plugin.Log.LogInfo("[读档] 挂包 " + item.id + " 原本会被塞进 " + host.id + "，已改挂到另一条腿");
+            return false;
         }
     }
 }
